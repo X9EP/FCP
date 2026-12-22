@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五色粉末合成材料計算器｜匠人成本</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            artisan: {
+              dark: '#093866',
+              mid: '#0b4a82',
+              light: '#e8f2fc',
+              border: '#cbd5e1',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Hide number input arrows for cleaner UI */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Smooth accordion transition */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s ease-out;
+    }
+    .accordion-item.is-open .accordion-content {
+      grid-template-rows: 1fr;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+    .accordion-chevron {
+      transition: transform 0.2s ease;
+    }
+    .accordion-item.is-open .accordion-chevron {
+      transform: rotate(180deg);
+    }
+
+    .no-select {
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 1. 頂部標題列 + 目標數量控制列（單行合併並置頂） -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-artisan-dark to-artisan-mid text-white shadow-md border-b border-white/15 backdrop-blur-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+          <!-- 五色粉末圖示 SVG -->
+          <svg class="w-5 h-5" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="4" y="6" width="24" height="20" rx="4" fill="#e8f2fc" stroke="#ffffff" stroke-width="1.5"/>
+            <path d="M8 21.5C8 15.8 11.5 11.2 16 11.2C20.5 11.2 24 15.8 24 21.5H8Z" fill="url(#powderGrad)"/>
+            <defs>
+              <linearGradient id="powderGrad" x1="8" y1="11.2" x2="24" y2="21.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ef4444"/>
+                <stop offset="0.33" stop-color="#f59e0b"/>
+                <stop offset="0.66" stop-color="#10b981"/>
+                <stop offset="1" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">
+          五色粉末合成材料計算器｜匠人成本
+        </h1>
+      </div>
+
+      <!-- 數量輸入 + 快捷鍵合併於同一列 -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="relative w-24 sm:w-28">
+          <input
+            id="targetQty"
+            type="number"
+            min="1"
+            step="1"
+            value="500"
+            aria-label="目標合成數量"
+            class="w-full rounded-lg border border-white/30 bg-white text-artisan-dark pl-5 pr-2 py-1 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-200 text-right tabular-nums transition"
+          />
+          <span class="no-select absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs">×</span>
+        </div>
+        <div class="flex flex-wrap gap-1" id="quickQtyButtons">
+          <button type="button" data-qty="1" class="qty-btn px-2 py-1 rounded-lg text-xs font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 transition cursor-pointer">×1</button>
+          <button type="button" data-qty="10" class="qty-btn px-2 py-1 rounded-lg text-xs font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 transition cursor-pointer">×10</button>
+          <button type="button" data-qty="100" class="qty-btn px-2 py-1 rounded-lg text-xs font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 transition cursor-pointer">×100</button>
+          <button type="button" data-qty="500" class="qty-btn px-2 py-1 rounded-lg text-xs font-bold border border-white bg-white text-artisan-dark transition cursor-pointer">×500</button>
+          <button type="button" data-qty="1000" class="qty-btn px-2 py-1 rounded-lg text-xs font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 transition cursor-pointer">×1000</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 2. 總覽卡片：總手續費 & 預估總成本 -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- 總手續費卡片 -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-medium text-slate-500">總手續費（三層合計）</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-artisan-light text-artisan-mid">
+              每件 1,150,000
+            </span>
+          </div>
+          <div id="totalFeeDisplay" class="mt-2 text-2xl sm:text-3xl font-bold text-artisan-dark tabular-nums tracking-tight">
+            575,000,000
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-dashed border-slate-200 space-y-1.5 text-xs text-slate-600 tabular-nums">
+          <div class="flex justify-between">
+            <span>五色粉末 <span class="text-slate-400">(<span id="feeFiveCount">×500</span> × 350,000)</span></span>
+            <span id="feeFiveSub" class="font-medium text-slate-800">175,000,000</span>
+          </div>
+          <div class="flex justify-between">
+            <span>紅色粉末 <span class="text-slate-400">(<span id="feeRedCount">×500</span> × 300,000)</span></span>
+            <span id="feeRedSub" class="font-medium text-slate-800">150,000,000</span>
+          </div>
+          <div class="flex justify-between">
+            <span>黑色粉末 <span class="text-slate-400">(<span id="feeBlackCount">×5,000</span> × 50,000)</span></span>
+            <span id="feeBlackSub" class="font-medium text-slate-800">250,000,000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 預估總成本卡片 -->
+      <div class="bg-gradient-to-br from-artisan-light to-white rounded-2xl border border-sky-200/80 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-artisan-dark">預估總成本（材料費 + 總手續費）</span>
+            <span id="pricedCountBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+              已輸入 0 / 10 項單價
+            </span>
+          </div>
+          <div id="totalCostDisplay" class="mt-2 text-2xl sm:text-3xl font-bold text-artisan-mid tabular-nums tracking-tight">
+            575,000,000
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-sky-200/70 space-y-1.5 text-xs text-slate-600 tabular-nums">
+          <div class="flex justify-between">
+            <span>材料總價</span>
+            <span id="materialsCostDisplay" class="font-semibold text-slate-800">0</span>
+          </div>
+          <div class="flex justify-between">
+            <span>單件成本（每 1 個五色粉末）</span>
+            <span id="unitCostDisplay" class="font-semibold text-artisan-dark">1,150,000</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 基礎材料總需求表（含收集地點與單價輸入） -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">基礎材料總需求表</h2>
+          <p class="text-xs text-slate-500 mt-0.5">輸入單價時即時計算小計與總價（保留輸入焦點，不會中斷打字）</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="copyListBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-artisan-mid text-white hover:bg-artisan-dark active:scale-[0.99] transition cursor-pointer shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+            </svg>
+            複製材料清單（含地點）
+          </button>
+          <button
+            id="resetPricesBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 active:scale-[0.99] transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            重置單價
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-500">
+              <th class="py-3 px-4 whitespace-nowrap">材料名稱</th>
+              <th class="py-3 px-3 whitespace-nowrap text-center">單件比例</th>
+              <th class="py-3 px-4 whitespace-nowrap">收集地點 / 條件</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">需求數量</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">單價輸入</th>
+              <th class="py-3 px-4 whitespace-nowrap text-right">小計</th>
+            </tr>
+          </thead>
+          <tbody id="materialsTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- 由 JS 初始化渲染一次 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. 依收集地點分組檢視 -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">依收集地點分組檢視</h2>
+          <p class="text-xs text-slate-500 mt-0.5">同地圖材料已自動歸類，方便規劃採集路線</p>
+        </div>
+        <span class="text-xs font-medium px-3 py-1 rounded-full bg-slate-100 text-slate-600 self-start sm:self-auto">
+          6 個採集地圖 + 1 個其他途徑
+        </span>
+      </div>
+      <div id="locationGroupsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- 由 JS 渲染 -->
+      </div>
+    </section>
+
+    <!-- 5. 三層合成樹狀明細（Accordion） -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 space-y-3">
+      <div class="mb-2">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">三層合成樹狀明細</h2>
+        <p class="text-xs text-slate-500 mt-0.5">點擊各層級標題可展開或收合詳細配方與手續費計算</p>
+      </div>
+
+      <!-- 第 1 層：五色粉末 -->
+      <div class="accordion-item is-open rounded-xl border border-sky-200 bg-sky-50/40 overflow-hidden" data-accordion="layer1">
+        <button
+          type="button"
+          class="accordion-trigger w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-sky-50/80 transition cursor-pointer"
+          aria-expanded="true"
+        >
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-artisan-mid text-white">第 1 層</span>
+            <span class="inline-flex items-center gap-2 font-bold text-slate-900">
+              <span id="accIconFive"></span>
+              五色粉末 (Five color powder)
+            </span>
+            <span id="accBadgeFive" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-sky-200 text-artisan-dark tabular-nums">
+              ×500
+            </span>
+          </div>
+          <svg class="accordion-chevron w-5 h-5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        <div class="accordion-content">
+          <div class="accordion-inner">
+            <div class="px-4 pb-4 pt-1 border-t border-sky-100 space-y-2 text-sm bg-white/80">
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l1IconRed"></span>紅色粉末 (Red Powder) <span class="text-xs text-slate-400">×1 / 個</span></span>
+                <span id="l1QtyRed" class="font-semibold text-rose-600 tabular-nums">×500</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l1IconSnow"></span>雪蓮花 (Mountain flower) <span class="text-xs text-slate-400">×1 / 個</span></span>
+                <span id="l1QtySnow" class="font-semibold text-slate-800 tabular-nums">×500</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l1IconGold"></span>黃金蓮花 (Gold lotus) <span class="text-xs text-slate-400">×1 / 個</span></span>
+                <span id="l1QtyGold" class="font-semibold text-slate-800 tabular-nums">×500</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l1IconSwamp"></span>沼澤石菌 (Seokgyun Swamp) <span class="text-xs text-slate-400">×1 / 個</span></span>
+                <span id="l1QtySwamp" class="font-semibold text-slate-800 tabular-nums">×500</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l1IconPrickly"></span>百煉草 (Prickly Pear) <span class="text-xs text-slate-400">×1 / 個</span></span>
+                <span id="l1QtyPrickly" class="font-semibold text-slate-800 tabular-nums">×500</span>
+              </div>
+              <div class="pt-2 mt-1 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-semibold text-artisan-mid tabular-nums">
+                <span>手續費（<span id="l1FeeFormula">500 × 350,000</span>）</span>
+                <span id="l1FeeTotal">175,000,000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 2 層：紅色粉末 -->
+      <div class="accordion-item rounded-xl border border-rose-200/80 bg-rose-50/30 overflow-hidden" data-accordion="layer2">
+        <button
+          type="button"
+          class="accordion-trigger w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-rose-50/70 transition cursor-pointer"
+          aria-expanded="false"
+        >
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white">第 2 層</span>
+            <span class="inline-flex items-center gap-2 font-bold text-slate-900">
+              <span id="accIconRed"></span>
+              紅色粉末 (Red Powder)
+            </span>
+            <span id="accBadgeRed" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700 tabular-nums">
+              ×500
+            </span>
+          </div>
+          <svg class="accordion-chevron w-5 h-5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        <div class="accordion-content">
+          <div class="accordion-inner">
+            <div class="px-4 pb-4 pt-1 border-t border-rose-100 space-y-2 text-sm bg-white/80">
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l2IconBlack"></span>黑色粉末 (Black Powder) <span class="text-xs text-slate-400">×10 / 個</span></span>
+                <span id="l2QtyBlack" class="font-semibold text-slate-900 tabular-nums">×5,000</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l2IconFlame"></span>火焰草 (Flame Flower) <span class="text-xs text-slate-400">×10 / 個</span></span>
+                <span id="l2QtyFlame" class="font-semibold text-slate-800 tabular-nums">×5,000</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l2IconSolar"></span>太陽草 (Solar Flower) <span class="text-xs text-slate-400">×10 / 個</span></span>
+                <span id="l2QtySolar" class="font-semibold text-slate-800 tabular-nums">×5,000</span>
+              </div>
+              <div class="pt-2 mt-1 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-semibold text-rose-700 tabular-nums">
+                <span>手續費（<span id="l2FeeFormula">500 × 300,000</span>）</span>
+                <span id="l2FeeTotal">150,000,000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 3 層：黑色粉末 -->
+      <div class="accordion-item rounded-xl border border-slate-300/80 bg-slate-50/70 overflow-hidden" data-accordion="layer3">
+        <button
+          type="button"
+          class="accordion-trigger w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-100/80 transition cursor-pointer"
+          aria-expanded="false"
+        >
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-800 text-white">第 3 層</span>
+            <span class="inline-flex items-center gap-2 font-bold text-slate-900">
+              <span id="accIconBlack"></span>
+              黑色粉末 (Black Powder)
+            </span>
+            <span id="accBadgeBlack" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 tabular-nums">
+              ×5,000
+            </span>
+          </div>
+          <svg class="accordion-chevron w-5 h-5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        <div class="accordion-content">
+          <div class="accordion-inner">
+            <div class="px-4 pb-4 pt-1 border-t border-slate-200/80 space-y-2 text-sm bg-white/80">
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l3IconSang"></span>桑黃菇 (Sang Hwang Mushroom) <span class="text-xs text-slate-400">×10 / 個</span></span>
+                <span id="l3QtySang" class="font-semibold text-slate-800 tabular-nums">×50,000</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l3IconWind"></span>風之花 (Windflower) <span class="text-xs text-slate-400">×10 / 個</span></span>
+                <span id="l3QtyWind" class="font-semibold text-slate-800 tabular-nums">×50,000</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l3IconGinseng"></span>童子蔘 (Kid Ginseng) <span class="text-xs text-slate-400">×10 / 個</span></span>
+                <span id="l3QtyGinseng" class="font-semibold text-slate-800 tabular-nums">×50,000</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="inline-flex items-center gap-2 text-slate-700"><span id="l3IconEssence"></span>生命之精髓 (Essence of Life) <span class="text-xs text-slate-400">×1 / 個</span></span>
+                <span id="l3QtyEssence" class="font-semibold text-slate-800 tabular-nums">×5,000</span>
+              </div>
+              <div class="pt-2 mt-1 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-800 tabular-nums">
+                <span>手續費（<span id="l3FeeFormula">5,000 × 50,000</span>）</span>
+                <span id="l3FeeTotal">250,000,000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="py-6 text-center text-xs text-slate-400">
+    五色粉末合成材料計算器 · 數據已依據三層配方與採集場條件核對
+  </footer>
+
+  <!-- Toast 提示訊息 -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-200 translate-y-2"
+  >
+    已複製
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 常數與配方資料定義
+    // =========================================================================
+    const FEES = {
+      fiveColor: 350000, // 五色粉末手續費 / 個
+      redPowder: 300000, // 紅色粉末手續費 / 個
+      blackPowder: 50000, // 黑色粉末手續費 / 個
+    };
+
+    const IMG_EXT_FALLBACKS = ['webp', 'png', 'jpeg', 'jpg'];
+
+    const BASE_MATERIALS = [
+      {
+        id: 'snowLotus',
+        name: '雪蓮花',
+        en: 'Mountain flower',
+        ratioPerUnit: 1,
+        badge: '雪',
+        location: '喜馬拉雅 (Himalaya)',
+        credit: '信用度 110',
+        needRebirth: true,
+        entryFee: '費用 2,000,000',
+      },
+      {
+        id: 'goldLotus',
+        name: '黃金蓮花',
+        en: 'Gold lotus',
+        ratioPerUnit: 1,
+        badge: '黃',
+        location: '沼澤地帶 (Swamp)',
+        credit: '信用度 120',
+        needRebirth: true,
+        entryFee: '費用 2,000,000',
+      },
+      {
+        id: 'swampFungus',
+        name: '沼澤石菌',
+        en: 'Seokgyun Swamp',
+        ratioPerUnit: 1,
+        badge: '沼',
+        location: '沼澤地帶 (Swamp)',
+        credit: '信用度 120',
+        needRebirth: true,
+        entryFee: '費用 2,000,000',
+      },
+      {
+        id: 'pricklyPear',
+        name: '百煉草',
+        en: 'Prickly Pear',
+        ratioPerUnit: 1,
+        badge: '百',
+        location: '沙漠 (Desert Zone)',
+        credit: '信用度 130',
+        needRebirth: true,
+        entryFee: '費用 2,000,000',
+      },
+      {
+        id: 'flameFlower',
+        name: '火焰草',
+        en: 'Flame Flower',
+        ratioPerUnit: 100,
+        badge: '火',
+        location: '詭異的洞窟 (Strange Cave)',
+        credit: '信用度 100',
+        needRebirth: true,
+        entryFee: '費用 2,000,000',
+      },
+      {
+        id: 'solarFlower',
+        name: '太陽草',
+        en: 'Solar Flower',
+        ratioPerUnit: 100,
+        badge: '太',
+        location: '詭異的洞窟 (Strange Cave)',
+        credit: '信用度 100',
+        needRebirth: true,
+        entryFee: '費用 2,000,000',
+      },
+      {
+        id: 'sangHwang',
+        name: '桑黃菇',
+        en: 'Sang Hwang Mushroom',
+        ratioPerUnit: 1000,
+        badge: '桑',
+        location: '白虎林 (White Tiger Forest)',
+        credit: '信用度 90',
+        needRebirth: true,
+        entryFee: '費用 1,000,000',
+      },
+      {
+        id: 'windflower',
+        name: '風之花',
+        en: 'Windflower',
+        ratioPerUnit: 1000,
+        badge: '風',
+        location: '白虎林 (White Tiger Forest)',
+        credit: '信用度 90',
+        needRebirth: true,
+        entryFee: '費用 1,000,000',
+      },
+      {
+        id: 'kidGinseng',
+        name: '童子蔘',
+        en: 'Kid Ginseng',
+        ratioPerUnit: 1000,
+        badge: '蔘',
+        location: '介馬莊園 (Gaema)',
+        credit: '信用度 100',
+        needRebirth: true,
+        entryFee: '費用 1,000,000',
+      },
+      {
+        id: 'essenceOfLife',
+        name: '生命之精髓',
+        en: 'Essence of Life',
+        ratioPerUnit: 100,
+        badge: '精',
+        location: '其他途徑 / 合成或掉落',
+        credit: '',
+        needRebirth: false,
+        entryFee: '',
+      },
+    ];
+
+    // 應用程式狀態
+    let currentQty = 500;
+    const unitPrices = {};
+    BASE_MATERIALS.forEach((m) => {
+      unitPrices[m.id] = 0;
+    });
+
+    // =========================================================================
+    // 2. 工具函式與圖片備援鏈（webp -> png -> jpeg -> jpg -> 文字徽章）
+    // =========================================================================
+    function formatNum(num) {
+      const safe = Number.isFinite(num) ? Math.round(num) : 0;
+      return safe.toLocaleString('en-US');
+    }
+
+    function sanitizeNonNegativeInt(val) {
+      const parsed = Number(val);
+      if (!Number.isFinite(parsed) || parsed < 0) return 0;
+      return Math.floor(parsed);
+    }
+
+    window.handleImgFallback = function handleImgFallback(imgEl) {
+      try {
+        if (!imgEl || imgEl.dataset.fallbackDone === '1') return;
+        const baseName = imgEl.dataset.baseName;
+        if (!baseName) {
+          imgEl.dataset.fallbackDone = '1';
+          imgEl.style.display = 'none';
+          return;
+        }
+        const currentIdx = Number(imgEl.dataset.extIdx || '0');
+        const nextIdx = currentIdx + 1;
+
+        if (nextIdx < IMG_EXT_FALLBACKS.length) {
+          imgEl.dataset.extIdx = String(nextIdx);
+          imgEl.src = `img/${baseName}.${IMG_EXT_FALLBACKS[nextIdx]}`;
+        } else {
+          imgEl.dataset.fallbackDone = '1';
+          imgEl.style.display = 'none';
+          const fallbackBadge = imgEl.parentElement && imgEl.parentElement.querySelector('.mat-badge-fallback');
+          if (fallbackBadge) {
+            fallbackBadge.classList.remove('hidden');
+          }
+        }
+      } catch (_err) {
+        imgEl.style.display = 'none';
+      }
+    };
+
+    function renderMatIcon(baseName, badgeText, sizeClass = 'w-6 h-6') {
+      const safeName = String(baseName || '').replace(/"/g, '&quot;');
+      const safeBadge = String(badgeText || safeName.slice(0, 1) || '?');
+      return `
+        <span class="relative inline-flex items-center justify-center ${sizeClass} rounded-md bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0">
+          <img
+            src="img/${safeName}.webp"
+            data-base-name="${safeName}"
+            data-ext-idx="0"
+            alt="${safeName}"
+            class="w-full h-full object-contain"
+            onerror="window.handleImgFallback(this)"
+          />
+          <span class="mat-badge-fallback hidden text-[11px] font-bold text-artisan-dark leading-none">${safeBadge}</span>
+        </span>
+      `;
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 3. 初始化渲染（表格僅渲染一次，保留輸入焦點）
+    // =========================================================================
+    function renderMaterialsTable() {
+      const tbody = document.getElementById('materialsTableBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = BASE_MATERIALS.map((mat) => {
+        const rebirthTag = mat.needRebirth
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/80">需要1轉主角</span>`
+          : '';
+        const creditTag = mat.credit
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">${mat.credit}</span>`
+          : '';
+        const feeTag = mat.entryFee
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">${mat.entryFee}</span>`
+          : '';
+
+        return `
+          <tr class="hover:bg-slate-50/70 transition-colors">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2.5">
+                ${renderMatIcon(mat.name, mat.badge, 'w-8 h-8')}
+                <div>
+                  <div class="font-semibold text-slate-900 leading-tight">${mat.name}</div>
+                  <div class="text-xs text-slate-400 leading-tight mt-0.5">${mat.en}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap text-center">
+              <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 tabular-nums">
+                ×${formatNum(mat.ratioPerUnit)}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-[210px]">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-artisan-mid border border-sky-200/80">${mat.location}</span>
+                ${creditTag}
+                ${rebirthTag}
+                ${feeTag}
+              </div>
+            </td>
+            <td id="qty-${mat.id}" class="py-3 px-4 whitespace-nowrap text-right font-bold text-slate-900 tabular-nums">
+              ${formatNum(currentQty * mat.ratioPerUnit)}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap text-right">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                data-price-id="${mat.id}"
+                placeholder="輸入單價"
+                aria-label="${mat.name} 單價"
+                class="price-input w-28 sm:w-32 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-artisan-mid/30 focus:border-artisan-mid transition"
+              />
+            </td>
+            <td id="sub-${mat.id}" class="py-3 px-4 whitespace-nowrap text-right font-semibold text-slate-400 tabular-nums">
+              —
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // 綁定單價輸入事件（只更新數值，不重建 DOM）
+      tbody.querySelectorAll('.price-input').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const id = e.target.dataset.priceId;
+          unitPrices[id] = sanitizeNonNegativeInt(e.target.value);
+          updateCalculations();
+        });
+      });
+    }
+
+    function renderLocationGroups() {
+      const grid = document.getElementById('locationGroupsGrid');
+      if (!grid) return;
+
+      const groups = new Map();
+      BASE_MATERIALS.forEach((mat) => {
+        if (!groups.has(mat.location)) {
+          groups.set(mat.location, {
+            location: mat.location,
+            credit: mat.credit,
+            needRebirth: mat.needRebirth,
+            entryFee: mat.entryFee,
+            items: [],
+          });
+        }
+        groups.get(mat.location).items.push(mat);
+      });
+
+      grid.innerHTML = Array.from(groups.values()).map((group) => {
+        const metaBadges = [
+          group.credit ? `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">${group.credit}</span>` : '',
+          group.needRebirth ? `<span class="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/70">需要1轉主角</span>` : '',
+          group.entryFee ? `<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70">${group.entryFee}</span>` : '',
+        ].filter(Boolean).join('');
+
+        const itemsHtml = group.items.map((mat) => `
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-b-0">
+            <span class="inline-flex items-center gap-2 text-sm text-slate-800">
+              ${renderMatIcon(mat.name, mat.badge, 'w-6 h-6')}
+              <span>${mat.name}</span>
+            </span>
+            <span id="loc-qty-${mat.id}" class="text-sm font-bold text-artisan-dark tabular-nums">
+              ×${formatNum(currentQty * mat.ratioPerUnit)}
+            </span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/40 p-3.5 flex flex-col justify-between">
+            <div>
+              <div class="font-bold text-sm text-artisan-dark">${group.location}</div>
+              ${metaBadges ? `<div class="flex flex-wrap gap-1 mt-1.5 mb-2.5">${metaBadges}</div>` : '<div class="mb-2"></div>'}
+              <div class="bg-white rounded-lg border border-slate-200/80 px-2.5 py-1">
+                ${itemsHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAccordionIcons() {
+      const setHtml = (id, html) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      };
+
+      setHtml('accIconFive', renderMatIcon('五色粉末', '五', 'w-6 h-6'));
+      setHtml('accIconRed', renderMatIcon('紅色粉末', '紅', 'w-6 h-6'));
+      setHtml('accIconBlack', renderMatIcon('黑色粉末', '黑', 'w-6 h-6'));
+
+      setHtml('l1IconRed', renderMatIcon('紅色粉末', '紅', 'w-5 h-5'));
+      setHtml('l1IconSnow', renderMatIcon('雪蓮花', '雪', 'w-5 h-5'));
+      setHtml('l1IconGold', renderMatIcon('黃金蓮花', '黃', 'w-5 h-5'));
+      setHtml('l1IconSwamp', renderMatIcon('沼澤石菌', '沼', 'w-5 h-5'));
+      setHtml('l1IconPrickly', renderMatIcon('百煉草', '百', 'w-5 h-5'));
+
+      setHtml('l2IconBlack', renderMatIcon('黑色粉末', '黑', 'w-5 h-5'));
+      setHtml('l2IconFlame', renderMatIcon('火焰草', '火', 'w-5 h-5'));
+      setHtml('l2IconSolar', renderMatIcon('太陽草', '太', 'w-5 h-5'));
+
+      setHtml('l3IconSang', renderMatIcon('桑黃菇', '桑', 'w-5 h-5'));
+      setHtml('l3IconWind', renderMatIcon('風之花', '風', 'w-5 h-5'));
+      setHtml('l3IconGinseng', renderMatIcon('童子蔘', '蔘', 'w-5 h-5'));
+      setHtml('l3IconEssence', renderMatIcon('生命之精髓', '精', 'w-5 h-5'));
+    }
+
+    // =========================================================================
+    // 4. 即時計算與 DOM 數值更新
+    // =========================================================================
+    function updateQuickButtons() {
+      document.querySelectorAll('.qty-btn').forEach((btn) => {
+        const btnQty = Number(btn.dataset.qty);
+        if (btnQty === currentQty) {
+          btn.className = 'qty-btn px-2 py-1 rounded-lg text-xs font-bold border border-white bg-white text-artisan-dark transition cursor-pointer';
+        } else {
+          btn.className = 'qty-btn px-2 py-1 rounded-lg text-xs font-medium border border-white/25 bg-white/10 text-white hover:bg-white/20 transition cursor-pointer';
+        }
+      });
+    }
+
+    function updateCalculations() {
+      const qty = Math.max(0, sanitizeNonNegativeInt(currentQty));
+      const redCount = qty;
+      const blackCount = qty * 10;
+
+      const feeFive = qty * FEES.fiveColor;
+      const feeRed = redCount * FEES.redPowder;
+      const feeBlack = blackCount * FEES.blackPowder;
+      const totalFee = feeFive + feeRed + feeBlack;
+
+      let materialsCost = 0;
+      let pricedCount = 0;
+
+      BASE_MATERIALS.forEach((mat) => {
+        const needQty = qty * mat.ratioPerUnit;
+        const price = sanitizeNonNegativeInt(unitPrices[mat.id]);
+        const hasPrice = price > 0;
+        if (hasPrice) pricedCount += 1;
+
+        const subtotal = needQty * price;
+        materialsCost += subtotal;
+
+        const qtyEl = document.getElementById(`qty-${mat.id}`);
+        if (qtyEl) qtyEl.textContent = formatNum(needQty);
+
+        const locQtyEl = document.getElementById(`loc-qty-${mat.id}`);
+        if (locQtyEl) locQtyEl.textContent = `×${formatNum(needQty)}`;
+
+        const subEl = document.getElementById(`sub-${mat.id}`);
+        if (subEl) {
+          if (hasPrice) {
+            subEl.textContent = formatNum(subtotal);
+            subEl.className = 'py-3 px-4 whitespace-nowrap text-right font-semibold text-slate-900 tabular-nums';
+          } else {
+            subEl.textContent = '—';
+            subEl.className = 'py-3 px-4 whitespace-nowrap text-right font-semibold text-slate-400 tabular-nums';
+          }
+        }
+      });
+
+      const totalCost = materialsCost + totalFee;
+      const unitCost = qty > 0 ? totalCost / qty : 0;
+
+      // 總覽卡片
+      document.getElementById('totalFeeDisplay').textContent = formatNum(totalFee);
+      document.getElementById('feeFiveCount').textContent = `×${formatNum(qty)}`;
+      document.getElementById('feeRedCount').textContent = `×${formatNum(redCount)}`;
+      document.getElementById('feeBlackCount').textContent = `×${formatNum(blackCount)}`;
+      document.getElementById('feeFiveSub').textContent = formatNum(feeFive);
+      document.getElementById('feeRedSub').textContent = formatNum(feeRed);
+      document.getElementById('feeBlackSub').textContent = formatNum(feeBlack);
+
+      document.getElementById('pricedCountBadge').textContent = `已輸入 ${pricedCount} / ${BASE_MATERIALS.length} 項單價`;
+      document.getElementById('totalCostDisplay').textContent = formatNum(totalCost);
+      document.getElementById('materialsCostDisplay').textContent = formatNum(materialsCost);
+      document.getElementById('unitCostDisplay').textContent = formatNum(unitCost);
+
+      // Accordion 各層數量與手續費
+      document.getElementById('accBadgeFive').textContent = `×${formatNum(qty)}`;
+      document.getElementById('accBadgeRed').textContent = `×${formatNum(redCount)}`;
+      document.getElementById('accBadgeBlack').textContent = `×${formatNum(blackCount)}`;
+
+      document.getElementById('l1QtyRed').textContent = `×${formatNum(qty)}`;
+      document.getElementById('l1QtySnow').textContent = `×${formatNum(qty)}`;
+      document.getElementById('l1QtyGold').textContent = `×${formatNum(qty)}`;
+      document.getElementById('l1QtySwamp').textContent = `×${formatNum(qty)}`;
+      document.getElementById('l1QtyPrickly').textContent = `×${formatNum(qty)}`;
+      document.getElementById('l1FeeFormula').textContent = `${formatNum(qty)} × ${formatNum(FEES.fiveColor)}`;
+      document.getElementById('l1FeeTotal').textContent = formatNum(feeFive);
+
+      document.getElementById('l2QtyBlack').textContent = `×${formatNum(blackCount)}`;
+      document.getElementById('l2QtyFlame').textContent = `×${formatNum(qty * 10)}`;
+      document.getElementById('l2QtySolar').textContent = `×${formatNum(qty * 10)}`;
+      document.getElementById('l2FeeFormula').textContent = `${formatNum(redCount)} × ${formatNum(FEES.redPowder)}`;
+      document.getElementById('l2FeeTotal').textContent = formatNum(feeRed);
+
+      document.getElementById('l3QtySang').textContent = `×${formatNum(qty * 100)}`;
+      document.getElementById('l3QtyWind').textContent = `×${formatNum(qty * 100)}`;
+      document.getElementById('l3QtyGinseng').textContent = `×${formatNum(qty * 100)}`;
+      document.getElementById('l3QtyEssence').textContent = `×${formatNum(qty * 10)}`;
+      document.getElementById('l3FeeFormula').textContent = `${formatNum(blackCount)} × ${formatNum(FEES.blackPowder)}`;
+      document.getElementById('l3FeeTotal').textContent = formatNum(feeBlack);
+    }
+
+    // =========================================================================
+    // 5. 事件綁定（數量、快捷鍵、Accordion、複製清單、重置單價）
+    // =========================================================================
+    function bindEvents() {
+      const targetQtyInput = document.getElementById('targetQty');
+      if (targetQtyInput) {
+        targetQtyInput.addEventListener('input', (e) => {
+          const val = sanitizeNonNegativeInt(e.target.value);
+          currentQty = val > 0 ? val : 0;
+          updateQuickButtons();
+          updateCalculations();
+        });
+      }
+
+      document.querySelectorAll('.qty-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextQty = sanitizeNonNegativeInt(btn.dataset.qty);
+          currentQty = nextQty > 0 ? nextQty : 1;
+          if (targetQtyInput) targetQtyInput.value = String(currentQty);
+          updateQuickButtons();
+          updateCalculations();
+        });
+      });
+
+      document.querySelectorAll('.accordion-trigger').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          const item = trigger.closest('.accordion-item');
+          if (!item) return;
+          const isOpen = item.classList.toggle('is-open');
+          trigger.setAttribute('aria-expanded', String(isOpen));
+        });
+      });
+
+      const resetBtn = document.getElementById('resetPricesBtn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          BASE_MATERIALS.forEach((mat) => {
+            unitPrices[mat.id] = 0;
+          });
+          document.querySelectorAll('.price-input').forEach((input) => {
+            input.value = '';
+          });
+          updateCalculations();
+          showToast('已重置所有單價');
+        });
+      }
+
+      const copyBtn = document.getElementById('copyListBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const lines = [
+            `五色粉末合成材料清單（目標：×${formatNum(currentQty)}）`,
+            '----------------------------------------',
+          ];
+          BASE_MATERIALS.forEach((mat) => {
+            const needQty = currentQty * mat.ratioPerUnit;
+            const meta = [mat.location, mat.credit, mat.needRebirth ? '需要1轉主角' : '', mat.entryFee]
+              .filter(Boolean)
+              .join(' / ');
+            lines.push(`${mat.name} ×${formatNum(needQty)}  [${meta}]`);
+          });
+
+          const text = lines.join('\n');
+
+          const copyFallback = () => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+              showToast('已複製材料清單（含地點）');
+            } catch (_err) {
+              showToast('複製失敗，請手動選取複製');
+            }
+            document.body.removeChild(ta);
+          };
+
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(
+              () => showToast('已複製材料清單（含地點）'),
+              copyFallback
+            );
+          } else {
+            copyFallback();
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. 啟動初始化
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMaterialsTable();
+      renderLocationGroups();
+      renderAccordionIcons();
+      bindEvents();
+      updateQuickButtons();
+      updateCalculations();
+    });
+  </script>
+</body>
+</html>
